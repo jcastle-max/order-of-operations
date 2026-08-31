@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Order of Operations Speed Round | Chisholm Longhorns</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Rubik:wght@400;500;600;700&family=Rubik+Mono+One&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shared.css">
+<style>
+  /* settings panel */
+  #settingsPanel{
+    background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.1); border-radius:16px;
+    padding:24px; max-width:420px; width:100%; text-align:center;
+  }
+  #settingsPanel h2{ font-family:'Anton'; font-weight:400; font-size:18px; color:var(--gold); margin:0 0 14px; }
+  #timerLenRow{ display:flex; align-items:center; justify-content:center; gap:10px; font-size:14px; color:#B9CBDB; margin-bottom:16px; }
+  #timerLenRow input{ width:64px; padding:6px 8px; border-radius:6px; border:1px solid rgba(255,255,255,0.2); background:rgba(255,255,255,0.06); color:var(--cream); }
+
+  /* play screen */
+  #play{ display:none; width:100%; max-width:820px; }
+  #progressRow{ display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; font-size:13px; color:#9FB3C8; }
+  #timerTrack{
+    width:100%; height:14px; border-radius:8px; background:rgba(255,255,255,0.08); overflow:hidden; margin-bottom:22px;
+    border:1px solid rgba(255,255,255,0.1);
+  }
+  #timerFill{ height:100%; width:100%; background:linear-gradient(90deg, var(--cyan), var(--gold)); transition:width 1s linear; }
+  #questionCard{
+    background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.1); border-radius:18px;
+    padding:30px 26px; text-align:center; margin-bottom:20px;
+  }
+  #qNum{ font-family:'Rubik Mono One'; font-size:11px; letter-spacing:.2em; color:var(--gold); text-transform:uppercase; margin-bottom:10px; }
+  #qText{ font-size:clamp(19px,2.6vw,25px); font-weight:600; line-height:1.4; }
+
+  #answers{ display:flex; flex-wrap:wrap; gap:12px; margin-bottom:20px; }
+  .ans-btn{
+    display:flex; align-items:center; gap:12px; padding:18px 16px; border-radius:12px;
+    font-size:16px; color:#fff; text-align:left; box-shadow:0 6px 0 rgba(0,0,0,0.25);
+    transition: transform .08s ease;
+    flex:1 1 calc(50% - 12px);
+    min-width:220px;
+  }
+  .ans-btn:active{ transform:translateY(3px); box-shadow:0 3px 0 rgba(0,0,0,0.25); }
+  .ans-shape{ font-size:20px; flex-shrink:0; }
+  .a0{ background:linear-gradient(135deg, var(--red), var(--red-deep)); }
+  .a1{ background:linear-gradient(135deg, var(--cyan), var(--cyan-deep)); }
+  .a2{ background:linear-gradient(135deg, var(--gold-deep), #a87b1e); }
+  .a3{ background:linear-gradient(135deg, var(--purple), var(--purple-deep)); }
+  .ans-btn.correct{ outline:3px solid var(--green); box-shadow:0 0 0 4px rgba(63,191,127,0.3); }
+  .ans-btn.dim{ opacity:.35; }
+
+  #controls{ display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-bottom:8px; }
+  #controls button{ padding:10px 18px; border-radius:9px; font-size:14px; }
+  #revealBtn{ background:var(--gold); color:#3a2a00; }
+  #nextBtn{ background:rgba(255,255,255,0.08); color:var(--cream); border:1px solid rgba(255,255,255,0.2); display:none; }
+  #pauseBtn{ background:rgba(255,255,255,0.08); color:var(--cream); border:1px solid rgba(255,255,255,0.2); }
+
+  #awardRow{ display:none; flex-wrap:wrap; gap:8px; justify-content:center; margin-top:14px; }
+  .awardBtn{ background:rgba(255,255,255,0.08); color:var(--cream); border:1px solid rgba(255,255,255,0.2); padding:9px 14px; border-radius:8px; font-size:13px; }
+  .awardBtn:hover{ background:rgba(0,180,216,0.25); }
+
+  /* final */
+  #final{ display:none; text-align:center; max-width:520px; }
+  #final h2{ font-family:'Anton'; font-size:32px; color:var(--gold); margin-bottom:18px; }
+  .podium-row{ display:flex; justify-content:space-between; align-items:center; background:rgba(255,255,255,0.05); border-radius:10px; padding:12px 18px; margin-bottom:8px; font-size:16px; }
+  #restartBtn{ margin-top:20px; padding:12px 22px; border-radius:10px; background:linear-gradient(135deg, var(--cyan), var(--cyan-deep)); color:#00202B; font-family:'Anton'; font-size:15px; }
+</style>
+</head>
+<body>
+
+  <div style="height:14px;"></div>
+  <div class="eyebrow">Chisholm Longhorns • 7th Grade Math</div>
+  <h1>Order of Operations Speed Round</h1>
+  <div class="sub">15 vocabulary questions — answer before the timer runs out</div>
+
+  <div class="topnav">
+    <a href="index.html" class="navlink">← Hub</a>
+    <div id="scoreboard" class="scoreboard-row"></div>
+    <button id="resetScoresBtn" type="button" class="navbtn">Reset Scores</button>
+  </div>
+
+  <div id="settingsPanel">
+    <h2>Ready to Play</h2>
+    <div id="timerLenRow">
+      Seconds per question:
+      <input type="number" id="timerLen" value="20" min="5" max="60">
+    </div>
+    <button id="startBtn" type="button" class="primaryBtn" style="max-width:280px; margin:0 auto;">Start Speed Round</button>
+  </div>
+
+  <div id="play">
+    <div id="progressRow">
+      <span id="qCounter">Question 1 of 15</span>
+      <span id="qCategory"></span>
+    </div>
+    <div id="timerTrack"><div id="timerFill"></div></div>
+    <div id="questionCard">
+      <div id="qNum"></div>
+      <div id="qText"></div>
+    </div>
+    <div id="answers"></div>
+    <div id="controls">
+      <button id="pauseBtn" type="button">Pause Timer</button>
+      <button id="revealBtn" type="button">Reveal Answer</button>
+      <button id="nextBtn" type="button">Next Question →</button>
+    </div>
+    <div id="awardRow"></div>
+  </div>
+
+  <div id="final">
+    <h2>Round Complete</h2>
+    <div id="podium"></div>
+    <button id="restartBtn" type="button">Play Again</button>
+  </div>
+
+  <footer>Timer is a visual pace-setter for the class — pause it anytime for discussion.</footer>
+
+<script src="shared.js"></script>
+<script>
+const QUESTIONS = [
+  {cat:"Expressions", q:"What do we call a math phrase with numbers, variables, and operations but no equal sign?", opts:["Equation","Expression","Property","Integer"], correct:1},
+  {cat:"Order of Operations", q:"If there are no grouping symbols or exponents, which operation is performed first: addition or multiplication?", opts:["Addition","Multiplication","They're equal","Subtraction"], correct:1},
+  {cat:"Exponents", q:"In the term 8³, what is the exponent?", opts:["8","3","24","512"], correct:1},
+  {cat:"Grouping Symbols", q:"Which of these is a grouping symbol?", opts:["÷","=","( )","+"], correct:2},
+  {cat:"Absolute Value", q:"What is the absolute value of -15?", opts:["-15","15","0","1/15"], correct:1},
+  {cat:"Properties", q:"Which property is shown by 6 × 4 = 4 × 6?", opts:["Associative","Commutative","Distributive","Order of Operations"], correct:1},
+  {cat:"Properties", q:"Which property is shown by (3+2)+7 = 3+(2+7)?", opts:["Commutative","Associative","Grouping","Exponent"], correct:1},
+  {cat:"Number Types", q:"Which of these is an integer?", opts:["1/2","2.5","-9","0.75"], correct:2},
+  {cat:"Number Types", q:"Which of these numbers is rational but NOT an integer?", opts:["-4","0","7","3/4"], correct:3},
+  {cat:"Simplify/Evaluate", q:"What does it mean to \"evaluate\" an expression?", opts:["Rewrite it as an equation","Find its value","Make it longer","Change the variable"], correct:1},
+  {cat:"Order of Operations", q:"What is the correct first step in the order of operations?", opts:["Multiply/Divide","Add/Subtract","Grouping Symbols","Exponents"], correct:2},
+  {cat:"Order of Operations", q:"What comes right after Grouping Symbols in the order of operations?", opts:["Exponents","Multiplication","Addition","Subtraction"], correct:0},
+  {cat:"Exponents", q:"In the expression 4x², which part is the base?", opts:["4","x","2","4x"], correct:1},
+  {cat:"Grouping Symbols", q:"Which pair are both examples of grouping symbols?", opts:["( ) and [ ]","+ and -","< and >","% and #"], correct:0},
+  {cat:"Number Types", q:"Every integer is also a ______.", opts:["Exponent","Rational Number","Absolute Value","Property"], correct:1},
+];
+
+const SHAPES = ["▲","◆","●","■"];
+
+let teams = loadTeams();
+renderScoreboardInto(document.getElementById('scoreboard'), teams);
+wireResetButton(document.getElementById('resetScoresBtn'), document.getElementById('scoreboard'), (t) => { teams = t; });
+
+let current = 0;
+let timerSeconds = 20;
+let timeLeft = 20;
+let timerInterval = null;
+let paused = false;
+let revealed = false;
+
+document.getElementById('startBtn').addEventListener('click', () => {
+  timerSeconds = parseInt(document.getElementById('timerLen').value) || 20;
+  document.getElementById('settingsPanel').style.display = 'none';
+  document.getElementById('play').style.display = 'block';
+  current = 0;
+  loadQuestion();
+});
+
+function loadQuestion(){
+  revealed = false;
+  const item = QUESTIONS[current];
+  document.getElementById('qCounter').textContent = `Question ${current+1} of ${QUESTIONS.length}`;
+  document.getElementById('qCategory').textContent = item.cat;
+  document.getElementById('qNum').textContent = 'SPEED ROUND';
+  document.getElementById('qText').textContent = item.q;
+
+  const ansWrap = document.getElementById('answers');
+  ansWrap.innerHTML = '';
+  item.opts.forEach((opt, i) => {
+    const b = document.createElement('div');
+    b.className = `ans-btn a${i}`;
+    b.innerHTML = `<span class="ans-shape">${SHAPES[i]}</span><span>${opt}</span>`;
+    ansWrap.appendChild(b);
+  });
+
+  document.getElementById('nextBtn').style.display = 'none';
+  document.getElementById('revealBtn').style.display = 'inline-block';
+  document.getElementById('awardRow').style.display = 'none';
+  document.getElementById('awardRow').innerHTML = '';
+
+  timeLeft = timerSeconds;
+  paused = false;
+  document.getElementById('pauseBtn').textContent = 'Pause Timer';
+  updateTimerBar();
+  clearInterval(timerInterval);
+  timerInterval = setInterval(tick, 1000);
+}
+
+function tick(){
+  if(paused) return;
+  timeLeft -= 1;
+  if(timeLeft <= 0){
+    timeLeft = 0;
+    clearInterval(timerInterval);
+    revealAnswer();
+  }
+  updateTimerBar();
+}
+
+function updateTimerBar(){
+  const pct = Math.max(0, (timeLeft / timerSeconds) * 100);
+  document.getElementById('timerFill').style.width = pct + '%';
+}
+
+document.getElementById('pauseBtn').addEventListener('click', () => {
+  paused = !paused;
+  document.getElementById('pauseBtn').textContent = paused ? 'Resume Timer' : 'Pause Timer';
+});
+
+document.getElementById('revealBtn').addEventListener('click', revealAnswer);
+
+function revealAnswer(){
+  if(revealed) return;
+  revealed = true;
+  clearInterval(timerInterval);
+  const item = QUESTIONS[current];
+  const btns = document.querySelectorAll('.ans-btn');
+  btns.forEach((b, i) => {
+    if(i === item.correct){ b.classList.add('correct'); }
+    else { b.classList.add('dim'); }
+  });
+  document.getElementById('revealBtn').style.display = 'none';
+  document.getElementById('nextBtn').style.display = 'inline-block';
+
+  const awardRow = document.getElementById('awardRow');
+  awardRow.innerHTML = '';
+  teams.forEach(t => {
+    const b = document.createElement('button');
+    b.className = 'awardBtn';
+    b.textContent = '+1 ' + t.name;
+    b.style.borderColor = t.color;
+    b.addEventListener('click', () => {
+      t.score += 1;
+      saveTeams(teams);
+      renderScoreboardInto(document.getElementById('scoreboard'), teams);
+    });
+    awardRow.appendChild(b);
+  });
+  awardRow.style.display = 'flex';
+}
+
+document.getElementById('nextBtn').addEventListener('click', () => {
+  current += 1;
+  if(current >= QUESTIONS.length){
+    showFinal();
+  } else {
+    loadQuestion();
+  }
+});
+
+function showFinal(){
+  document.getElementById('play').style.display = 'none';
+  document.getElementById('final').style.display = 'block';
+  const podium = document.getElementById('podium');
+  podium.innerHTML = '';
+  const sorted = [...teams].sort((a,b) => b.score - a.score);
+  sorted.forEach((t, i) => {
+    const row = document.createElement('div');
+    row.className = 'podium-row';
+    row.style.borderLeft = `4px solid ${t.color}`;
+    row.innerHTML = `<span>#${i+1} ${t.name}</span><span style="font-family:'Anton'; color:var(--gold);">${t.score}</span>`;
+    podium.appendChild(row);
+  });
+}
+
+document.getElementById('restartBtn').addEventListener('click', () => {
+  document.getElementById('final').style.display = 'none';
+  document.getElementById('settingsPanel').style.display = 'block';
+});
+</script>
+</body>
+</html>

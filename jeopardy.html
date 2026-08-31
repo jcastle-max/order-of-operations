@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Order of Operations Jeopardy | Chisholm Longhorns</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Rubik:wght@400;500;600;700&family=Rubik+Mono+One&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shared.css">
+<style>
+  /* ---- board ---- */
+  #board{
+    display:table;
+    width:100%;
+    max-width:1080px;
+    border-collapse:separate;
+    border-spacing:6px;
+  }
+  #board th{
+    background:linear-gradient(180deg, var(--red), var(--red-deep));
+    font-family:'Anton', sans-serif; font-weight:400; font-size:clamp(12px,1.6vw,17px);
+    letter-spacing:.02em;
+    padding:12px 6px;
+    border-radius:8px;
+    text-align:center;
+    text-transform:uppercase;
+    box-shadow: inset 0 -3px 0 rgba(0,0,0,0.25);
+  }
+  #board td{ padding:0; }
+  .tile{
+    width:100%; height:74px;
+    background:linear-gradient(180deg, var(--cyan), var(--cyan-deep));
+    border-radius:8px;
+    display:flex; align-items:center; justify-content:center;
+    font-family:'Anton', sans-serif; font-size:clamp(18px,2.4vw,28px);
+    color:#00202B;
+    cursor:pointer;
+    box-shadow: inset 0 -4px 0 rgba(0,0,0,0.2), 0 4px 10px rgba(0,0,0,0.35);
+    transition: transform .12s ease, box-shadow .12s ease, opacity .2s;
+  }
+  .tile:hover{ transform:translateY(-2px); box-shadow: inset 0 -4px 0 rgba(0,0,0,0.2), 0 8px 16px rgba(0,180,216,0.35); }
+  .tile.used{ background:rgba(255,255,255,0.04); color:transparent; cursor:default; box-shadow:none; opacity:.5; }
+  .tile.used:hover{ transform:none; }
+
+  /* ---- modal ---- */
+  #overlay{
+    display:none; position:fixed; inset:0; background:rgba(4,10,18,0.88);
+    align-items:center; justify-content:center; z-index:50; padding:20px;
+  }
+  #clueCard{
+    background:linear-gradient(160deg, var(--navy), #0d2a45);
+    border:1px solid rgba(0,180,216,0.35);
+    border-radius:20px;
+    max-width:720px; width:100%;
+    padding:40px 34px;
+    text-align:center;
+    box-shadow:0 30px 80px rgba(0,0,0,0.6);
+  }
+  #clueCat{ font-family:'Rubik Mono One'; font-size:12px; letter-spacing:.24em; color:var(--gold); text-transform:uppercase; margin-bottom:10px; }
+  #cluePts{ font-family:'Anton'; color:var(--cyan); font-size:20px; margin-bottom:18px;}
+  #clueText{ font-size:clamp(19px,2.6vw,26px); line-height:1.45; margin-bottom:26px; font-weight:500; }
+  #answerText{
+    display:none; font-size:18px; color:var(--gold); background:rgba(255,200,87,0.08);
+    border:1px solid rgba(255,200,87,0.3); border-radius:10px; padding:14px 18px; margin-bottom:24px;
+  }
+  .modalBtns{ display:flex; gap:10px; justify-content:center; flex-wrap:wrap;}
+  .modalBtns button{ padding:11px 20px; border-radius:9px; font-size:14px; }
+  #revealBtn{ background:var(--gold); color:#3a2a00; }
+  .awardBtn{ background:rgba(255,255,255,0.08); color:var(--cream); border:1px solid rgba(255,255,255,0.2); }
+  .awardBtn:hover{ background:rgba(0,180,216,0.25); }
+  #closeBtn{ background:rgba(229,56,59,0.85); color:#fff; }
+</style>
+</head>
+<body>
+
+  <div style="height:14px;"></div>
+  <div class="eyebrow">Chisholm Longhorns • 7th Grade Math</div>
+  <h1>Order of Operations Jeopardy</h1>
+  <div class="sub">Vocabulary review — pick a category and a point value</div>
+
+  <div class="topnav">
+    <a href="index.html" class="navlink">← Hub</a>
+    <div id="scoreboard" class="scoreboard-row"></div>
+    <div style="display:flex; gap:8px;">
+      <button id="newBoardBtn" type="button" class="navbtn secondary">New Board</button>
+      <button id="resetScoresBtn" type="button" class="navbtn">Reset Scores</button>
+    </div>
+  </div>
+
+  <table id="board"><thead><tr id="headRow"></tr></thead><tbody id="bodyRows"></tbody></table>
+
+  <div id="overlay">
+    <div id="clueCard">
+      <div id="clueCat"></div>
+      <div id="cluePts"></div>
+      <div id="clueText"></div>
+      <div id="answerText"></div>
+      <div class="modalBtns" id="preReveal">
+        <button id="revealBtn" type="button">Reveal Answer</button>
+        <button id="closeBtn" type="button">Close (no answer)</button>
+      </div>
+      <div class="modalBtns" id="postReveal" style="display:none;"></div>
+    </div>
+  </div>
+
+  <footer>Click a tile to reveal a clue. Award points to whichever team answers correctly.</footer>
+
+<script src="shared.js"></script>
+<script>
+const CATEGORIES = [
+  {
+    name: "Operations Basics",
+    clues: [
+      {q:"This operation is the process of combining two or more numbers to find a total.", a:"Addition"},
+      {q:"This operation finds the difference when one number is taken away from another.", a:"Subtraction"},
+      {q:"This operation combines equal groups to find a product.", a:"Multiplication"},
+      {q:"This operation splits a number into equal groups or parts.", a:"Division"},
+      {q:"In the order of operations, these two operations are always done together, left to right, before addition and subtraction.", a:"Multiplication and Division"},
+    ]
+  },
+  {
+    name: "Expressions & Order",
+    clues: [
+      {q:"This is the set of rules that tells you which operation to perform first in a math problem.", a:"Order of Operations"},
+      {q:"This word means \"to find the value of\" an expression.", a:"Simplify / Evaluate"},
+      {q:"A math phrase made of numbers, variables, and operations — with NO equal sign.", a:"Expression"},
+      {q:"Parentheses ( ) and brackets [ ] are examples of this.", a:"Grouping Symbols"},
+      {q:"In the order of operations, this step comes right after grouping symbols.", a:"Exponents"},
+    ]
+  },
+  {
+    name: "Exponents & Grouping",
+    clues: [
+      {q:"In 7², this is the name for the \"7.\"", a:"Base"},
+      {q:"In 7², this is the name for the small \"2.\"", a:"Exponent"},
+      {q:"The exponent tells you how many times to do this to the base.", a:"Multiply it by itself"},
+      {q:"Name any grouping symbol used in math.", a:"( ), [ ], or { }"},
+      {q:"In 3(4 + 5)², name the grouping symbol AND the exponent.", a:"( ) is the grouping symbol; 2 is the exponent"},
+    ]
+  },
+  {
+    name: "Properties",
+    clues: [
+      {q:"This property says you can change the ORDER of numbers in addition or multiplication without changing the result.", a:"Commutative Property"},
+      {q:"This property says you can change the GROUPING of numbers in addition or multiplication without changing the result.", a:"Associative Property"},
+      {q:"True or False: The Commutative Property works for subtraction.", a:"False"},
+      {q:"Give a numeric example of the Commutative Property.", a:"e.g., 3 + 5 = 5 + 3"},
+      {q:"Give a numeric example of the Associative Property.", a:"e.g., (2 + 3) + 4 = 2 + (3 + 4)"},
+    ]
+  },
+  {
+    name: "Number Types",
+    clues: [
+      {q:"This is the distance a number is from zero on a number line.", a:"Absolute Value"},
+      {q:"This type of number includes whole numbers and their opposites — no fractions or decimals.", a:"Integer"},
+      {q:"This type of number can be written as a fraction.", a:"Rational Number"},
+      {q:"Is -7 an integer, a rational number, or both?", a:"Both"},
+      {q:"Give an example of a rational number that is NOT an integer.", a:"e.g., 1/2 or 0.75"},
+    ]
+  },
+];
+const POINTS = [100,200,300,400,500];
+
+let teams = loadTeams();
+renderScoreboardInto(document.getElementById('scoreboard'), teams);
+wireResetButton(document.getElementById('resetScoresBtn'), document.getElementById('scoreboard'), (t) => { teams = t; });
+
+function renderBoard(){
+  const headRow = document.getElementById('headRow');
+  headRow.innerHTML = '';
+  CATEGORIES.forEach(cat => {
+    const th = document.createElement('th');
+    th.textContent = cat.name;
+    headRow.appendChild(th);
+  });
+
+  const bodyRows = document.getElementById('bodyRows');
+  bodyRows.innerHTML = '';
+  for(let r=0; r<5; r++){
+    const tr = document.createElement('tr');
+    CATEGORIES.forEach((cat, cIdx) => {
+      const td = document.createElement('td');
+      const tile = document.createElement('div');
+      tile.className = 'tile';
+      tile.textContent = '$' + POINTS[r];
+      tile.addEventListener('click', () => openClue(cIdx, r, tile));
+      td.appendChild(tile);
+      tr.appendChild(td);
+    });
+    bodyRows.appendChild(tr);
+  }
+}
+renderBoard();
+
+document.getElementById('newBoardBtn').addEventListener('click', () => {
+  if(confirm('Start a fresh board? This clears which tiles have been used (scores are not affected).')){
+    renderBoard();
+  }
+});
+
+let activeTile = null, activePts = 0;
+
+function openClue(catIdx, rowIdx, tileEl){
+  if(tileEl.classList.contains('used')) return;
+  activeTile = tileEl;
+  activePts = POINTS[rowIdx];
+  const clue = CATEGORIES[catIdx].clues[rowIdx];
+  document.getElementById('clueCat').textContent = CATEGORIES[catIdx].name;
+  document.getElementById('cluePts').textContent = '$' + activePts;
+  document.getElementById('clueText').textContent = clue.q;
+  const ansEl = document.getElementById('answerText');
+  ansEl.style.display = 'none';
+  ansEl.textContent = clue.a;
+  document.getElementById('preReveal').style.display = 'flex';
+  document.getElementById('postReveal').style.display = 'none';
+  document.getElementById('overlay').style.display = 'flex';
+}
+
+document.getElementById('revealBtn').addEventListener('click', () => {
+  document.getElementById('answerText').style.display = 'block';
+  document.getElementById('preReveal').style.display = 'none';
+  const post = document.getElementById('postReveal');
+  post.innerHTML = '';
+  teams.forEach((t) => {
+    const b = document.createElement('button');
+    b.className = 'awardBtn';
+    b.textContent = '+' + activePts + ' ' + t.name;
+    b.style.borderColor = t.color;
+    b.addEventListener('click', () => {
+      t.score += activePts;
+      saveTeams(teams);
+      renderScoreboardInto(document.getElementById('scoreboard'), teams);
+      finishTile();
+    });
+    post.appendChild(b);
+  });
+  const skip = document.createElement('button');
+  skip.className = 'awardBtn';
+  skip.textContent = 'No points';
+  skip.addEventListener('click', finishTile);
+  post.appendChild(skip);
+  post.style.display = 'flex';
+});
+
+document.getElementById('closeBtn').addEventListener('click', finishTile);
+
+function finishTile(){
+  if(activeTile){
+    activeTile.classList.add('used');
+    activeTile.textContent = '';
+  }
+  document.getElementById('overlay').style.display = 'none';
+  activeTile = null;
+}
+</script>
+</body>
+</html>

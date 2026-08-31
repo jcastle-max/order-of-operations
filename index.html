@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Order of Operations Review | Chisholm Longhorns</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Rubik:wght@400;500;600;700&family=Rubik+Mono+One&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shared.css">
+<style>
+  #hubScoreboardWrap{ width:100%; max-width:600px; margin-top:22px; text-align:center; }
+  #hubScoreboardWrap h2{ font-family:'Anton'; font-weight:400; font-size:17px; color:var(--gold); margin:0 0 12px; }
+  .resetRow{ display:flex; gap:10px; justify-content:center; margin-top:14px; flex-wrap:wrap; }
+  .resetRow button{ padding:9px 16px; border-radius:8px; font-size:12px; }
+  #resetScoresBtn{ background:rgba(229,56,59,0.85); color:#fff; }
+  #clearTeamsBtn{ background:rgba(255,255,255,0.08); color:var(--cream); border:1px solid rgba(255,255,255,0.2); }
+</style>
+</head>
+<body>
+  <div style="height:26px;"></div>
+  <div class="eyebrow">Chisholm Longhorns • 7th Grade Math</div>
+  <h1>Order of Operations Review</h1>
+  <div class="sub">Set up your teams once, then jump into either game — scores carry over between them.</div>
+
+  <div class="panel">
+    <h2>Set Up Teams</h2>
+    <div id="teamInputs"></div>
+    <button id="addTeam" type="button" class="dashedBtn">+ Add Team</button>
+    <button id="saveTeamsBtn" type="button" class="primaryBtn">Save Teams</button>
+  </div>
+
+  <div id="hubScoreboardWrap">
+    <h2>Current Scores</h2>
+    <div id="scoreboard" class="scoreboard-row"></div>
+    <div class="resetRow">
+      <button id="resetScoresBtn" type="button">Reset Scores to 0</button>
+      <button id="clearTeamsBtn" type="button">Clear All Teams</button>
+    </div>
+  </div>
+
+  <div class="playCards">
+    <a href="jeopardy.html" class="playCard jeo">
+      <h3>Jeopardy Board</h3>
+      <p>5 categories, 5 point values each. Click a tile, reveal the clue, award points to the team that answers.</p>
+      <span class="cta">Play Jeopardy →</span>
+    </a>
+    <a href="speed-round.html" class="playCard speed">
+      <h3>Speed Round</h3>
+      <p>15 timed multiple-choice questions. A countdown bar paces the class; reveal shows the right answer.</p>
+      <span class="cta">Play Speed Round →</span>
+    </a>
+  </div>
+
+  <footer>Scores are saved in this browser, so they'll still be there if you reload or switch games.</footer>
+
+<script src="shared.js"></script>
+<script>
+function renderTeamInputs(teams){
+  const wrap = document.getElementById('teamInputs');
+  wrap.innerHTML = '';
+  teams.forEach((t, i) => {
+    const row = document.createElement('div');
+    row.className = 'team-row';
+    const sw = document.createElement('div');
+    sw.className = 'swatch';
+    sw.style.background = TEAM_COLORS[i % TEAM_COLORS.length];
+    const input = document.createElement('input');
+    input.placeholder = 'Team ' + (i + 1) + ' name';
+    input.value = t.name;
+    input.dataset.index = i;
+    row.appendChild(sw);
+    row.appendChild(input);
+    wrap.appendChild(row);
+  });
+}
+
+let currentTeams = loadTeams();
+renderTeamInputs(currentTeams);
+renderScoreboardInto(document.getElementById('scoreboard'), currentTeams);
+
+document.getElementById('addTeam').addEventListener('click', () => {
+  const count = document.querySelectorAll('#teamInputs .team-row').length;
+  if (count >= TEAM_COLORS.length) return;
+  const teams = readFormTeams();
+  teams.push({ name: 'Team ' + (count + 1), score: 0, color: TEAM_COLORS[count] });
+  renderTeamInputs(teams);
+});
+
+function readFormTeams(){
+  const inputs = document.querySelectorAll('#teamInputs input');
+  const existing = loadTeams();
+  return Array.from(inputs).map((inp, i) => ({
+    name: inp.value.trim() || ('Team ' + (i + 1)),
+    score: existing[i] ? existing[i].score : 0,
+    color: TEAM_COLORS[i % TEAM_COLORS.length],
+  }));
+}
+
+document.getElementById('saveTeamsBtn').addEventListener('click', () => {
+  const teams = readFormTeams();
+  saveTeams(teams);
+  currentTeams = teams;
+  renderScoreboardInto(document.getElementById('scoreboard'), teams);
+});
+
+wireResetButton(document.getElementById('resetScoresBtn'), document.getElementById('scoreboard'), (teams) => {
+  renderTeamInputs(teams);
+});
+
+document.getElementById('clearTeamsBtn').addEventListener('click', () => {
+  if (confirm('Remove all teams and start over with Team 1/2/3?')) {
+    const teams = clearTeams();
+    renderTeamInputs(teams);
+    renderScoreboardInto(document.getElementById('scoreboard'), teams);
+  }
+});
+</script>
+</body>
+</html>
